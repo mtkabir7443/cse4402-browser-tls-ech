@@ -33,9 +33,11 @@ In case E2, DNS advertised no ECH configuration. All 21 TLS connections succeede
 
 Each row pairs a successful HTTP probe with the server handshake on the same connection. [Inspect the 21-run example](https://mtkabir7443.github.io/cse4402-browser-tls-ech/#ech-baseline) or open the [per-run JSON offline](examples/ech-baseline.json).
 
+Four supplemental packet captures show later repetitions of TLS 1.2 (V3), the TLS 1.3 baseline without an advertised ECH configuration (E2), valid ECH (E1), and stale ECH (E3). The capture notes pair the visible handshake fields with the endpoint’s observations. [Read the captures and their interpretation](examples/handshakes/README.md).
+
 ## Results and evidence boundary
 
-The included results preserve all 252 observations, exact build identities, negotiated parameters, ECH summaries and loopback client IPs. They are an allowlisted, sanitized export. Raw profiles, packet/browser diagnostics, machine paths, private keys and correspondence are excluded. [Results documentation](results/README.md) distinguishes included evidence summaries from the complete raw-evidence audit retained in the research workspace. Portable consistency checks do not independently replay omitted raw evidence.
+The historical dataset contains 252 observations, exact build identities, negotiated parameters, ECH summaries and loopback client IPs. The four supplemental captures live separately under `examples/handshakes/` and contain only traffic for their respective lab cases. The original browser profiles, diagnostic logs, machine paths, private keys and correspondence remain in the private workspace. The [results documentation](results/README.md) explains which fields the historical export contains and what the portable checks verify.
 
 The live program creates private append-only logs in `evidence/`; the packaged historical study is in `results/`. A fresh experiment uses a new batch and generated `browsers.json`. Do not replace the fixed historical results with a different cohort under the same study label.
 

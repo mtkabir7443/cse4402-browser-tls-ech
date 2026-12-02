@@ -1,0 +1,278 @@
+{
+  "schema_version": 1,
+  "supplemental_batch": "packet-replay-20261201",
+  "study_relationship": "Four new browser observations collected December 1, 2026, separate from the published 252-run November dataset.",
+  "browser": "Firefox",
+  "browser_version": "160.0",
+  "browser_executable_sha256": "2454001b2ea1a1021e1d741e0ad808b17f7e2618e7b4c0e8689d91e9151db7be",
+  "browser_os": "Windows 11 build 26300",
+  "tls_server": "Go TLS fixture under Ubuntu / WSL2",
+  "capture_point": "Server-side Linux lo after Windows localhost forwarding; 127.0.0.1 at both ends; IPv4/TCP.",
+  "pcap_format": "Classic PCAP, Ethernet link type, microsecond timestamps; original complete captured frame records in original order, filtered to identified TCP flows.",
+  "correlation": "Both endpoints' results identify the successful probe by run ID. A client port and SHA-256 of the complete visible ClientHello (including the four-byte handshake header, excluding TLS record headers) link each published flow to the Go handshake log. Preceding stale offers use the same fixture and time window. The server's TLS state supplies ECH acceptance. Clear ClientHello/ServerHello fields are read from the TCP stream; encrypted HTTP and ECH retry_configs are not read from ciphertext.",
+  "cases": [
+    {
+      "case_id": "V3",
+      "file": "V3.pcap",
+      "pcap_sha256": "64c19417f1d8f3aeb8ccd8f3bd230bd16154ad6d758a436f6c19958a1074ca34",
+      "file_bytes": 5925,
+      "packet_count": 16,
+      "run_id": "packet-replay-20261201-firefox-current-V3-r1-0b8dd681",
+      "run_started_utc": "2026-12-01T22:07:53.029676766Z",
+      "run_completed_utc": "2026-12-01T22:07:53.232748015Z",
+      "target": "tls12.tlslab.test",
+      "fixture_port": 9442,
+      "flows": [
+        {
+          "role": "run-tagged HTTP connection",
+          "client_port": 51202,
+          "server_port": 9442,
+          "client_hello": {
+            "frames": [
+              4
+            ],
+            "outer_sni": "tls12.tlslab.test",
+            "outer_ech_extension_present": true,
+            "outer_ech_config_id": 115,
+            "outer_ech_extension_bytes": 282,
+            "client_hello_sha256": "76779af5950db7a0f0fa2dc8eca52d6d3102fc953f33945989331cf9dc1f4e8a"
+          },
+          "server_hello": {
+            "frames": [
+              6
+            ],
+            "version": "TLS 1.2",
+            "cipher_suite_id": "0xc02f",
+            "cipher_suite": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+            "server_hello_sha256": "e88a134d06fa60a3605eec177297330972a5c7acf94bd8108dc5744e58c2c7ca"
+          },
+          "server_observation": {
+            "observed_at_utc": "2026-12-01T22:07:53.146513495Z",
+            "server_connection_id": 46,
+            "matched_wire_client_hello_sha256": "76779af5950db7a0f0fa2dc8eca52d6d3102fc953f33945989331cf9dc1f4e8a",
+            "server_name": "tls12.tlslab.test",
+            "ech_accepted": false,
+            "resumed": false
+          },
+          "first_frame": 1,
+          "last_frame": 16,
+          "frame_count": 16
+        }
+      ],
+      "application_observation": {
+        "http_status_observed_by_browser": 200,
+        "run_id_at_server": "packet-replay-20261201-firefox-current-V3-r1-0b8dd681",
+        "server_observed_utc": "2026-12-01T22:07:53.155544688Z",
+        "client_port": 51202,
+        "server_connection_name": "tls12.tlslab.test",
+        "server_observed_ech_accepted": false
+      }
+    },
+    {
+      "case_id": "E2",
+      "file": "E2.pcap",
+      "pcap_sha256": "c6f9d958f161d42699cf5ca48a014db1dd0107022f653505d6f92f1dc4277eb5",
+      "file_bytes": 7213,
+      "packet_count": 17,
+      "run_id": "packet-replay-20261201-firefox-current-E2-r1-65adda93",
+      "run_started_utc": "2026-12-01T22:08:45.513035838Z",
+      "run_completed_utc": "2026-12-01T22:08:45.823391953Z",
+      "target": "baseline.tlslab.test",
+      "fixture_port": 9443,
+      "flows": [
+        {
+          "role": "run-tagged HTTP connection",
+          "client_port": 49392,
+          "server_port": 9443,
+          "client_hello": {
+            "frames": [
+              4
+            ],
+            "outer_sni": "baseline.tlslab.test",
+            "outer_ech_extension_present": true,
+            "outer_ech_config_id": 143,
+            "outer_ech_extension_bytes": 282,
+            "client_hello_sha256": "46520b5593348305217430bf36e4bb8fe99d7f52cdb82f6767848369c066b105"
+          },
+          "server_hello": {
+            "frames": [
+              6
+            ],
+            "version": "TLS 1.3",
+            "cipher_suite_id": "0x1301",
+            "cipher_suite": "TLS_AES_128_GCM_SHA256",
+            "server_hello_sha256": "796a80212efb4d3eeb417b58134f5bc7edb7ec3bebf4f47a72fe2ed2b9f89f41"
+          },
+          "server_observation": {
+            "observed_at_utc": "2026-12-01T22:08:45.68825999Z",
+            "server_connection_id": 100,
+            "matched_wire_client_hello_sha256": "46520b5593348305217430bf36e4bb8fe99d7f52cdb82f6767848369c066b105",
+            "server_name": "baseline.tlslab.test",
+            "ech_accepted": false,
+            "resumed": false
+          },
+          "first_frame": 1,
+          "last_frame": 17,
+          "frame_count": 17
+        }
+      ],
+      "application_observation": {
+        "http_status_observed_by_browser": 200,
+        "run_id_at_server": "packet-replay-20261201-firefox-current-E2-r1-65adda93",
+        "server_observed_utc": "2026-12-01T22:08:45.730742005Z",
+        "client_port": 49392,
+        "server_connection_name": "baseline.tlslab.test",
+        "server_observed_ech_accepted": false
+      }
+    },
+    {
+      "case_id": "E1",
+      "file": "E1.pcap",
+      "pcap_sha256": "26c4fd46196cafe254c63216e95b8b90b51c1b3082adf542839336c935c7c04c",
+      "file_bytes": 7062,
+      "packet_count": 17,
+      "run_id": "packet-replay-20261201-firefox-current-E1-r1-67e168bf",
+      "run_started_utc": "2026-12-01T22:09:14.292855182Z",
+      "run_completed_utc": "2026-12-01T22:09:14.560796004Z",
+      "target": "valid.tlslab.test",
+      "fixture_port": 9443,
+      "flows": [
+        {
+          "role": "run-tagged HTTP connection",
+          "client_port": 55410,
+          "server_port": 9443,
+          "client_hello": {
+            "frames": [
+              4
+            ],
+            "outer_sni": "public.tlslab.test",
+            "outer_ech_extension_present": true,
+            "outer_ech_config_id": 17,
+            "outer_ech_extension_bytes": 218,
+            "client_hello_sha256": "e26a7b6e8048c4c65f525f63b0f8a37b1c41efbe1e60fede02b99d38277d1804"
+          },
+          "server_hello": {
+            "frames": [
+              6
+            ],
+            "version": "TLS 1.3",
+            "cipher_suite_id": "0x1301",
+            "cipher_suite": "TLS_AES_128_GCM_SHA256",
+            "server_hello_sha256": "5964d947af1ecc7b65c73dd7e0d97b5b5717eac88242f7b58db96575036ed640"
+          },
+          "server_observation": {
+            "observed_at_utc": "2026-12-01T22:09:14.45289439Z",
+            "server_connection_id": 152,
+            "matched_wire_client_hello_sha256": "e26a7b6e8048c4c65f525f63b0f8a37b1c41efbe1e60fede02b99d38277d1804",
+            "server_name": "valid.tlslab.test",
+            "ech_accepted": true,
+            "resumed": false
+          },
+          "first_frame": 1,
+          "last_frame": 17,
+          "frame_count": 17
+        }
+      ],
+      "application_observation": {
+        "http_status_observed_by_browser": 200,
+        "run_id_at_server": "packet-replay-20261201-firefox-current-E1-r1-67e168bf",
+        "server_observed_utc": "2026-12-01T22:09:14.494697457Z",
+        "client_port": 55410,
+        "server_connection_name": "valid.tlslab.test",
+        "server_observed_ech_accepted": true
+      }
+    },
+    {
+      "case_id": "E3",
+      "file": "E3.pcap",
+      "pcap_sha256": "2db5376c41ba6ebe810cc7cbd93edb67580090efde640d4eb70f7bed74994631",
+      "file_bytes": 12746,
+      "packet_count": 30,
+      "run_id": "packet-replay-20261201-firefox-current-E3-r1-7cf94545",
+      "run_started_utc": "2026-12-01T22:09:42.152451547Z",
+      "run_completed_utc": "2026-12-01T22:09:42.396412699Z",
+      "target": "stale.tlslab.test",
+      "fixture_port": 9443,
+      "flows": [
+        {
+          "role": "preceding stale configuration offer",
+          "client_port": 52854,
+          "server_port": 9443,
+          "client_hello": {
+            "frames": [
+              4
+            ],
+            "outer_sni": "public.tlslab.test",
+            "outer_ech_extension_present": true,
+            "outer_ech_config_id": 16,
+            "outer_ech_extension_bytes": 218,
+            "client_hello_sha256": "2c5a05af77c864eb22c56b9a9bdd14a86ad848a7888888b2eedd84fdb37dd73f"
+          },
+          "server_hello": {
+            "frames": [
+              6
+            ],
+            "version": "TLS 1.3",
+            "cipher_suite_id": "0x1301",
+            "cipher_suite": "TLS_AES_128_GCM_SHA256",
+            "server_hello_sha256": "11a83254eb1d71059fde8b746f502f7716e57abc1afd585d54e2b5b178f0315a"
+          },
+          "server_observation": {
+            "observed_at_utc": "2026-12-01T22:09:42.276451313Z",
+            "server_connection_id": 202,
+            "matched_wire_client_hello_sha256": "2c5a05af77c864eb22c56b9a9bdd14a86ad848a7888888b2eedd84fdb37dd73f",
+            "server_name": "public.tlslab.test",
+            "ech_accepted": false,
+            "resumed": false
+          },
+          "first_frame": 1,
+          "last_frame": 21,
+          "frame_count": 13
+        },
+        {
+          "role": "run-tagged HTTP connection",
+          "client_port": 52858,
+          "server_port": 9443,
+          "client_hello": {
+            "frames": [
+              13
+            ],
+            "outer_sni": "public.tlslab.test",
+            "outer_ech_extension_present": true,
+            "outer_ech_config_id": 17,
+            "outer_ech_extension_bytes": 218,
+            "client_hello_sha256": "3a3799b2f366f199284bd24c9747b6ecdb1a1fbb5fc0ddeaf1f8e182debae4c0"
+          },
+          "server_hello": {
+            "frames": [
+              15
+            ],
+            "version": "TLS 1.3",
+            "cipher_suite_id": "0x1301",
+            "cipher_suite": "TLS_AES_128_GCM_SHA256",
+            "server_hello_sha256": "0fd81641a81403fac8d162ac017ddc5d832b32904c47879b2dfc304ba1c8d7a7"
+          },
+          "server_observation": {
+            "observed_at_utc": "2026-12-01T22:09:42.280753567Z",
+            "server_connection_id": 203,
+            "matched_wire_client_hello_sha256": "3a3799b2f366f199284bd24c9747b6ecdb1a1fbb5fc0ddeaf1f8e182debae4c0",
+            "server_name": "stale.tlslab.test",
+            "ech_accepted": true,
+            "resumed": false
+          },
+          "first_frame": 10,
+          "last_frame": 30,
+          "frame_count": 17
+        }
+      ],
+      "application_observation": {
+        "http_status_observed_by_browser": 200,
+        "run_id_at_server": "packet-replay-20261201-firefox-current-E3-r1-7cf94545",
+        "server_observed_utc": "2026-12-01T22:09:42.3219611Z",
+        "client_port": 52858,
+        "server_connection_name": "stale.tlslab.test",
+        "server_observed_ech_accepted": true
+      }
+    }
+  ]
+}
