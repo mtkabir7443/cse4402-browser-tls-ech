@@ -13,15 +13,16 @@ The November assessment asks for the design document. The ZIP bundles the comple
 
 **Code link:** https://github.com/mtkabir7443/cse4402-browser-tls-ech
 
-Published November 15, 2026 with user authorization. The repository is publicly accessible; its default branch is `codex/prepare-submission`. A fresh download matched all 55 tracked files and passed verification of all 252 observations. The repository contains only intended source, documentation, PDFs and sanitized results. The parent coursework workspace, `.runtime`, `.tools`, private `evidence/`, browser profiles and raw logs are excluded.
+The public repository's default branch is `codex/prepare-submission`. The [package manifest](MANIFEST.sha256) lists the SHA-256 hashes for its source, documentation, PDFs, study results and supplemental evidence.
 
 For the December milestone, use the final report and the GitHub code link above. The report links to the exact revision of the code and data used in the analysis.
 
 ## What the grader can review immediately
 
 - Written design and report PDFs in `documents/`.
-- Complete browser comparison by opening `results/comparison.html` offline.
+- Complete browser comparison on the [public dashboard](https://mtkabir7443.github.io/cse4402-browser-tls-ech/) or in the [offline dashboard](results/comparison.html).
 - All 252 observations in CSV, JSONL and JSON, plus documented evidence summaries.
+- [Four Firefox packet captures and a frame-by-frame guide](examples/handshakes/README.md) for TLS 1.2, the TLS 1.3 baseline, valid ECH and stale-key recovery.
 - Source and tests, setup/cleanup instructions and the requirement map.
 
 Private raw experiment evidence is retained separately. Its omission from public source is explicit; the package contains sanitized summaries, not a claim of publicly replayable raw-log verification.

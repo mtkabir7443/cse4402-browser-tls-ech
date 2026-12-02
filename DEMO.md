@@ -8,6 +8,8 @@
 4. Inspect a run and its logged loopback client IP. Download the available filtered data and compare it with the displayed rows.
 5. Explain the boundary: configured capability on one Windows host, fresh profiles, normal certificate checks, shared Chromium ancestry; no claim about untouched defaults or general security rankings.
 
+For a packet-level example, open the [Firefox E3 capture and frame guide](examples/handshakes/README.md). Frame 4 shows the stale configuration (16). Frame 13 shows the current configuration (17) on a new connection. The matching server record confirms that the second connection used ECH and carried the browser's request.
+
 ## Live browser measurements
 
 Complete the prerequisite acquisition, fixture controls and trust setup in `REPRODUCE.md` first. The live website is `https://127.0.0.1:8443/` and requires both local services. The runner opens an isolated browser profile with controlled DoH/ECH settings; merely opening the page in a personal browser does not reproduce these conditions.

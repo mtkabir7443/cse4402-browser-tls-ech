@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -142,25 +143,92 @@ func TestResultsServerEvidenceOverridesBrowserClaimsAndSurvivesRestart(t *testin
 	}
 }
 
-func TestResultsStaleECHRecoveryRequiresOrderedOuterEvidence(t *testing.T) {
-	for _, outer := range []bool{true, false} {
-		t.Run(fmt.Sprint(outer), func(t *testing.T) {
+func TestResultsStaleECHRecoveryRequiresBothHandshakes(t *testing.T) {
+	tests := []struct {
+		name   string
+		change func(stale, current, httpEvent map[string]any)
+	}{
+		{"complete recovery", nil},
+		{"dummy offer", func(s, _, _ map[string]any) { s["ech_config_id"] = 143 }},
+		{"stale ID absent", func(s, _, _ map[string]any) { delete(s, "ech_config_id") }},
+		{"wire hash absent", func(_, c, _ map[string]any) { delete(c, "client_hello_sha256") }},
+		{"ECH offer absent", func(s, _, _ map[string]any) { delete(s, "ech_offered") }},
+		{"incorrect cover name", func(s, _, _ map[string]any) { s["outer_server_name"] = "stale.tlslab.test" }},
+		{"wrong current key", func(_, c, _ map[string]any) { c["ech_config_id"] = 19 }},
+		{"different HTTP socket", func(_, _, h map[string]any) { h["remote_address"] = "192.0.2.42:59999" }},
+		{"same connection ID", func(s, c, _ map[string]any) { c["connection_id"] = s["connection_id"] }},
+		{"same peer socket", func(s, c, _ map[string]any) { s["remote_address"] = c["remote_address"] }},
+		{"stale after current", func(s, c, _ map[string]any) { s["timestamp"], c["timestamp"] = c["timestamp"], s["timestamp"] }},
+		{"mismatched negotiated suite", func(_, c, _ map[string]any) { c["cipher_suite"] = "TLS_AES_256_GCM_SHA384" }},
+		{"current handshake absent", func(_, c, _ map[string]any) { c["event"] = "unrelated" }},
+		{"resumed current handshake", func(_, c, _ map[string]any) { c["resumed"] = true }},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
 			h := newResultHarness(t)
 			h.register(t, "stale", "E3")
-			if outer {
-				h.event(t, "server-events.jsonl", map[string]any{"event": "handshake", "fixture": "tls13-ech", "success": true, "server_name": "public.tlslab.test", "ech_accepted": false, "tls_version": "TLS 1.3", "cipher_suite": "TLS_AES_128_GCM_SHA256"})
+			// A live lab reads the Node suite journal alongside Go's numeric IDs.
+			h.event(t, "suite-events.jsonl", map[string]any{"event": "handshake", "fixture": "tls13-aes128",
+				"connection_id": "suite-1234-56", "tls_version": "TLS 1.3", "success": true})
+			stale := map[string]any{
+				"event": "handshake", "fixture": "tls13-ech", "timestamp": h.now.Add(time.Second).Format(time.RFC3339Nano),
+				"success": true, "resumed": false, "connection_id": 45, "remote_address": "192.0.2.42:45000",
+				"server_name": "public.tlslab.test", "outer_server_name": "public.tlslab.test", "ech_accepted": false,
+				"ech_config_id": 16, "ech_offered": true, "client_hello_sha256": strings.Repeat("1a", 32),
+				"tls_version": "TLS 1.3", "cipher_suite": "TLS_AES_128_GCM_SHA256",
 			}
-			h.event(t, "server-events.jsonl", map[string]any{"event": "http_result", "timestamp": h.now.Add(2 * time.Second).Format(time.RFC3339Nano), "run_id": "stale", "host": "stale.tlslab.test:9443", "tls_version": "TLS 1.3", "cipher_suite": "TLS_AES_128_GCM_SHA256", "ech_accepted": true, "resumed": false})
+			current := map[string]any{
+				"event": "handshake", "fixture": "tls13-ech", "timestamp": h.now.Add(2 * time.Second).Format(time.RFC3339Nano),
+				"success": true, "resumed": false, "connection_id": 46, "remote_address": "192.0.2.42:45001",
+				"server_name": "stale.tlslab.test", "outer_server_name": "public.tlslab.test", "ech_accepted": true,
+				"ech_config_id": 17, "ech_offered": true, "client_hello_sha256": strings.Repeat("2b", 32),
+				"tls_version": "TLS 1.3", "cipher_suite": "TLS_AES_128_GCM_SHA256",
+			}
+			httpEvent := map[string]any{
+				"event": "http_result", "timestamp": h.now.Add(3 * time.Second).Format(time.RFC3339Nano),
+				"run_id": "stale", "host": "stale.tlslab.test:9443", "server_name": "stale.tlslab.test", "remote_address": current["remote_address"],
+				"tls_version": "TLS 1.3", "cipher_suite": "TLS_AES_128_GCM_SHA256", "ech_accepted": true, "resumed": false,
+			}
+			if test.change != nil {
+				test.change(stale, current, httpEvent)
+			}
+			for _, event := range []map[string]any{stale, current, httpEvent} {
+				h.event(t, "server-events.jsonl", event)
+			}
 			result := h.complete(t, "stale", runCompletion{BrowserOutcome: "connected"})
-			expected := "ech_accepted_retry_unverified"
-			if outer {
-				expected = "ech_recovered"
+			if test.change != nil {
+				if result.Outcome != "ech_accepted_retry_unverified" || result.ExpectedMatch != nil {
+					t.Fatalf("unproven recovery: %+v", result)
+				}
+			} else if result.Outcome != "ech_recovered" || result.ExpectedMatch == nil || !*result.ExpectedMatch ||
+				len(result.Evidence) != 3 {
+				t.Fatalf("missing recovery evidence: %+v", result)
 			}
-			if result.Outcome != expected {
-				t.Fatalf("got %s want %s", result.Outcome, expected)
-			}
-			if outer && !strings.Contains(result.RetryEvidence, "not directly decoded") {
-				t.Fatal("recovery overclaims direct retry decoding")
+		})
+	}
+}
+
+func TestResultsStaleHandshakeWithoutHTTPDoesNotConfirmRecovery(t *testing.T) {
+	tests := []struct {
+		name          string
+		version       string
+		accepted      *bool
+		expectedMatch *bool
+	}{
+		{"accepted", "TLS 1.3", boolPointer(true), nil},
+		{"acceptance unknown", "TLS 1.3", nil, nil},
+		{"wrong version", "TLS 1.2", boolPointer(true), boolPointer(false)},
+		{"ECH rejected", "TLS 1.3", boolPointer(false), boolPointer(false)},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			h := newResultHarness(t)
+			h.register(t, "stale", "E3")
+			h.event(t, "server-events.jsonl", map[string]any{"event": "handshake", "fixture": "tls13-ech",
+				"success": true, "tls_version": test.version, "cipher_suite": "TLS_AES_128_GCM_SHA256", "ech_accepted": test.accepted})
+			result := h.complete(t, "stale", runCompletion{BrowserOutcome: "failed"})
+			if result.Outcome != "handshake_only" || !reflect.DeepEqual(result.ExpectedMatch, test.expectedMatch) {
+				t.Fatalf("incorrect handshake-only evidence: %+v", result)
 			}
 		})
 	}
@@ -181,13 +249,44 @@ func TestResultsFailuresSeparateRejectionFromInfrastructureAndAmbiguity(t *testi
 		t.Run(test.name, func(t *testing.T) {
 			h := newResultHarness(t)
 			h.register(t, "failure", "V1")
-			h.event(t, "server-events.jsonl", map[string]any{"event": "handshake", "fixture": "tls10", "success": false, "error": test.message})
+			h.event(t, "server-events.jsonl", map[string]any{"event": "handshake", "fixture": "tls10", "outer_server_name": "tls10.tlslab.test",
+				"offered_version_ids": []string{"0x0304", "0x0303"}, "client_hello_sha256": strings.Repeat("ab", 32), "success": false, "error": test.message})
 			if test.interference {
 				h.event(t, "server-events.jsonl", map[string]any{"event": "http_result", "run_id": "unregistered-other", "host": "tls10.tlslab.test:9440", "tls_version": "TLS 1.0"})
 			}
 			result := h.complete(t, "failure", runCompletion{BrowserOutcome: "failed", BrowserError: "TypeError: Failed to fetch"})
 			if result.Outcome != test.want {
 				t.Fatalf("got %s want %s (%s)", result.Outcome, test.want, result.Reason)
+			}
+		})
+	}
+}
+
+func TestResultsLegacyRejectionRequiresTargetAndVersions(t *testing.T) {
+	tests := []struct {
+		name     string
+		host     string
+		versions []string
+		expected string
+	}{
+		{"modern versions and GREASE", "tls11.tlslab.test", []string{"0xaaaa", "0x0304", "0x0303"}, "rejected_protocol"},
+		{"different SNI", "other.tlslab.test", []string{"0x0304", "0x0303"}, "inconclusive"},
+		{"SNI absent", "", []string{"0x0304"}, "inconclusive"},
+		{"target version offered", "tls11.tlslab.test", []string{"0x0304", "0x0302"}, "inconclusive"},
+		{"versions missing", "tls11.tlslab.test", nil, "inconclusive"},
+		{"GREASE only", "tls11.tlslab.test", []string{"0xaaaa"}, "inconclusive"},
+		{"malformed version", "tls11.tlslab.test", []string{"0x0303", "bad"}, "inconclusive"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			h := newResultHarness(t)
+			h.register(t, "legacy", "V2")
+			h.event(t, "server-events.jsonl", map[string]any{"event": "handshake", "fixture": "tls11", "success": false,
+				"error": "tls: client offered only unsupported versions", "outer_server_name": test.host,
+				"client_hello_sha256": strings.Repeat("ac", 32), "offered_version_ids": test.versions})
+			result := h.complete(t, "legacy", runCompletion{BrowserOutcome: "failed"})
+			if result.Outcome != test.expected {
+				t.Fatalf("got %s want %s: %s", result.Outcome, test.expected, result.Reason)
 			}
 		})
 	}

@@ -53,11 +53,13 @@ foreach ($browserDir in @(
 ```powershell
 $env:GOPROXY = 'off'
 $env:GOSUMDB = 'off'
+$env:SUITE_TEST_OPENSSL = (Get-Command openssl -ErrorAction Stop).Source
 & './scripts/Start-Lab.ps1' -TrustLabCA
 & '.tools/go/bin/go.exe' test -v .
 if ($LASTEXITCODE -ne 0) { throw 'Go tests failed' }
 & './.runtime/tlslab.exe' -mode probe
 if ($LASTEXITCODE -ne 0) { throw 'Independent ECH controls failed' }
+& './scripts/Test-TlsFixtures.ps1' -OpenSslPath $env:SUITE_TEST_OPENSSL
 node --test './scripts/suite-fixtures.test.cjs'
 if ($LASTEXITCODE -ne 0) { throw 'Node suite controls failed' }
 & './scripts/Start-SuiteFixtures.ps1'
@@ -69,7 +71,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Node suite controls failed' }
 
 Each fresh checkout generates its own CA, ECH keys and server certificate; none are distributed. The original study leaf expires January 9, 2027. Fresh initialization creates a two-month CA and one-month leaf. Check their dates; stop services before using `scripts/Renew-LabCertificate.ps1 -OpenSslPath (Get-Command openssl).Source` if leaf renewal is needed. An expired CA requires new fixtures and trust rather than leaf renewal alone.
 
-The Node tests use ephemeral ports and verify positive negotiation, incompatible-suite rejection, CORS, logging/correlation, and resumption behavior with an independent OpenSSL client. The persistent server disables stateless tickets and declines stateful resumption; tickets can still be issued, so logs record actual `resumed` status and each measured repetition starts with a new browser profile. The older `Test-TlsFixtures.ps1` separately checks all version/suite fixtures using temporary OpenSSL servers; run it **before starting the persistent Node fixtures**, or stop Node first, because both use ports 9451–9453.
+The OpenSSL script runs 14 version and cipher checks, saves its summary under `evidence/fixture-probes/`, and releases ports 9451–9453 before the persistent Node service starts. The Node tests use ephemeral ports to verify negotiation, incompatible-suite rejection, CORS, logging and session resumption. The persistent service disables stateless tickets and declines stateful resumption. Logs record the negotiated `resumed` status for each fresh profile.
 
 All listeners bind to `127.0.0.1`. Dashboard/control page: **https://127.0.0.1:8443/**. DoH: `https://127.0.0.1:8443/dns-query`.
 

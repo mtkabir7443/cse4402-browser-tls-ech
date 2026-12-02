@@ -35,6 +35,8 @@ Each row pairs a successful HTTP probe with the server handshake on the same con
 
 Four supplemental packet captures show later repetitions of TLS 1.2 (V3), the TLS 1.3 baseline without an advertised ECH configuration (E2), valid ECH (E1), and stale ECH (E3). The capture notes pair the visible handshake fields with the endpoint’s observations. [Read the captures and their interpretation](examples/handshakes/README.md).
 
+In a fresh E3 run, the live dashboard reports recovery when the server sees a rejected offer of stale ID 16 followed by acceptance of current ID 17 on the connection that served the browser's tagged request. If the final connection used ECH but the preceding offer cannot be verified, the dashboard reports that uncertainty. The [final report](documents/CSE4402_TLS_ECH_Report.pdf) links to the original revision used for the measurements.
+
 ## Results and evidence boundary
 
 The historical dataset contains 252 observations, exact build identities, negotiated parameters, ECH summaries and loopback client IPs. The four supplemental captures live separately under `examples/handshakes/` and contain only traffic for their respective lab cases. The original browser profiles, diagnostic logs, machine paths, private keys and correspondence remain in the private workspace. The [results documentation](results/README.md) explains which fields the historical export contains and what the portable checks verify.
@@ -43,4 +45,4 @@ The live program creates private append-only logs in `evidence/`; the packaged h
 
 [Requirements coverage](requirements-coverage.md) maps every professor requirement to code, evidence or documentation. [SUBMISSION.md](SUBMISSION.md) lists the two deadlines and remaining delivery actions. GitHub Pages serves the recorded results. The TLS and DNS measurement services run locally.
 
-The [four-page final report](documents/CSE4402_TLS_ECH_Report.pdf) and its [Markdown source](report.md) accompany the five-page design. The report links to the revision used to verify the implementation and the 252 published observations.
+The [four-page final report](documents/CSE4402_TLS_ECH_Report.pdf) and its [Markdown source](report.md) accompany the five-page design.

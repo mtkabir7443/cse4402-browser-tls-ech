@@ -8,4 +8,4 @@ The implemented experiment uses seven builds, twelve controlled configurations, 
 
 The [five-page design](documents/CSE4402_TLS_ECH_Design_Nov22.pdf) specifies the goals, software components and experimental methods for the November 22 milestone. The [four-page final report](documents/CSE4402_TLS_ECH_Report.pdf) and [GitHub code link](https://github.com/mtkabir7443/cse4402-browser-tls-ech) are the December 18 deliverables.
 
-Private research records and correspondence remain outside this source package. The included sanitized dataset covers all 252 cells; its consistency verifier is distinct from the full raw-evidence audit retained locally.
+The published dataset contains 252 runs across 84 browser/configuration pairs. The [portable verification instructions](results/README.md) describe the checks available from this package. The full raw-evidence audit and research correspondence are held privately.

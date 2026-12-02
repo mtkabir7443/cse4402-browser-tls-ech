@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -84,23 +85,29 @@ type runCompletion struct {
 }
 
 type resultEvidence struct {
-	File          string `json:"file"`
-	Line          int    `json:"line"`
-	Event         string `json:"event"`
-	Timestamp     string `json:"timestamp"`
-	RunID         string `json:"run_id,omitempty"`
-	Fixture       string `json:"fixture,omitempty"`
-	Host          string `json:"host,omitempty"`
-	ClientIP      string `json:"client_ip,omitempty"`
-	RemoteAddress string `json:"remote_address,omitempty"`
-	ServerName    string `json:"server_name,omitempty"`
-	TLSVersion    string `json:"tls_version,omitempty"`
-	CipherSuite   string `json:"cipher_suite,omitempty"`
-	ECHAccepted   *bool  `json:"ech_accepted,omitempty"`
-	Resumed       *bool  `json:"resumed,omitempty"`
-	Success       *bool  `json:"success,omitempty"`
-	Error         string `json:"error,omitempty"`
-	UserAgent     string `json:"user_agent,omitempty"`
+	File              string          `json:"file"`
+	Line              int             `json:"line"`
+	Event             string          `json:"event"`
+	Timestamp         string          `json:"timestamp"`
+	RunID             string          `json:"run_id,omitempty"`
+	Fixture           string          `json:"fixture,omitempty"`
+	Host              string          `json:"host,omitempty"`
+	ClientIP          string          `json:"client_ip,omitempty"`
+	RemoteAddress     string          `json:"remote_address,omitempty"`
+	ConnectionID      json.RawMessage `json:"connection_id,omitempty"` // Go emits integers; Node emits string IDs.
+	ServerName        string          `json:"server_name,omitempty"`
+	OuterServerName   string          `json:"outer_server_name,omitempty"`
+	ClientHelloSHA256 string          `json:"client_hello_sha256,omitempty"`
+	OfferedVersions   []string        `json:"offered_version_ids,omitempty"`
+	ECHOffered        bool            `json:"ech_offered,omitempty"`
+	ECHConfigID       *uint8          `json:"ech_config_id,omitempty"`
+	TLSVersion        string          `json:"tls_version,omitempty"`
+	CipherSuite       string          `json:"cipher_suite,omitempty"`
+	ECHAccepted       *bool           `json:"ech_accepted,omitempty"`
+	Resumed           *bool           `json:"resumed,omitempty"`
+	Success           *bool           `json:"success,omitempty"`
+	Error             string          `json:"error,omitempty"`
+	UserAgent         string          `json:"user_agent,omitempty"`
 }
 
 type runRecord struct {
@@ -567,18 +574,95 @@ func sameNegotiation(a, b resultEvidence) bool {
 	return a.TLSVersion == b.TLSVersion && a.CipherSuite == b.CipherSuite && reflect.DeepEqual(a.ECHAccepted, b.ECHAccepted) && reflect.DeepEqual(a.Resumed, b.Resumed)
 }
 
+var helloDigestPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+func recordedBefore(a, b resultEvidence) bool {
+	first, errA := time.Parse(time.RFC3339Nano, a.Timestamp)
+	second, errB := time.Parse(time.RFC3339Nano, b.Timestamp)
+	return errA == nil && errB == nil && first.Before(second)
+}
+
+func (e resultEvidence) matchesECHHandshake(configID uint8, accepted bool, serverName string) bool {
+	socket, err := netip.ParseAddrPort(e.RemoteAddress)
+	id, idErr := strconv.ParseUint(string(e.ConnectionID), 10, 64)
+	return err == nil && socket.Port() != 0 && socket.Addr().String() == e.ClientIP &&
+		idErr == nil && id > 0 && helloDigestPattern.MatchString(e.ClientHelloSHA256) &&
+		e.Success != nil && *e.Success && e.Resumed != nil && !*e.Resumed &&
+		e.TLSVersion == "TLS 1.3" && e.CipherSuite != "" &&
+		e.OuterServerName == "public.tlslab.test" && e.ServerName == serverName &&
+		e.ECHOffered && e.ECHConfigID != nil && *e.ECHConfigID == configID &&
+		e.ECHAccepted != nil && *e.ECHAccepted == accepted
+}
+
+// The HTTP journal has a peer socket but no Go connection ID. Reuse of that
+// socket inside the run window makes the join ambiguous.
+func recoveryHandshakes(c measurementCase, httpEvent resultEvidence, candidates []resultEvidence) []resultEvidence {
+	if httpEvent.RemoteAddress == "" || httpEvent.ServerName != c.Host {
+		return nil
+	}
+	var current *resultEvidence
+	for i := range candidates {
+		event := &candidates[i]
+		if event.RemoteAddress == httpEvent.RemoteAddress && !recordedBefore(httpEvent, *event) {
+			if current != nil {
+				return nil
+			}
+			current = event
+		}
+	}
+	if current == nil || !recordedBefore(*current, httpEvent) ||
+		!current.matchesECHHandshake(17, true, c.Host) || !sameNegotiation(*current, httpEvent) {
+		return nil
+	}
+	for _, stale := range candidates {
+		if stale.matchesECHHandshake(16, false, "public.tlslab.test") &&
+			stale.RemoteAddress != current.RemoteAddress && !bytes.Equal(stale.ConnectionID, current.ConnectionID) &&
+			stale.ClientHelloSHA256 != current.ClientHelloSHA256 && recordedBefore(stale, *current) {
+			return []resultEvidence{stale, *current}
+		}
+	}
+	return nil
+}
+
+func excludesLegacyVersion(e resultEvidence, caseID string) bool {
+	target := uint64(0x0301)
+	if caseID == "V2" {
+		target = 0x0302
+	}
+	if e.Success == nil || *e.Success || !helloDigestPattern.MatchString(e.ClientHelloSHA256) {
+		return false
+	}
+	modern := false
+	for _, id := range e.OfferedVersions {
+		if len(id) != 6 || !strings.HasPrefix(id, "0x") {
+			return false
+		}
+		version, err := strconv.ParseUint(id[2:], 16, 16)
+		if err != nil || version == target {
+			return false
+		}
+		modern = modern || version == 0x0303 || version == 0x0304
+	}
+	return modern
+}
+
 func applyNegotiation(run *runRecord, e resultEvidence, c measurementCase) bool {
 	run.TLSVersion = e.TLSVersion
 	run.CipherSuite = e.CipherSuite
 	run.ECHAccepted = e.ECHAccepted
 	run.Resumed = e.Resumed
 	run.MeasuredUserAgent = e.UserAgent
-	match := e.TLSVersion == c.ExpectedTLS && (c.ExpectedCipher == "" || e.CipherSuite == c.ExpectedCipher)
+	parametersMatch := e.TLSVersion == c.ExpectedTLS && (c.ExpectedCipher == "" || e.CipherSuite == c.ExpectedCipher)
+	match := parametersMatch
 	if c.ExpectedECH != nil {
 		match = match && e.ECHAccepted != nil && *e.ECHAccepted == *c.ExpectedECH
 	}
 	run.ExpectedMatch = boolPointer(match)
-	return e.TLSVersion == c.ExpectedTLS && (c.ExpectedCipher == "" || e.CipherSuite == c.ExpectedCipher)
+	if c.ID == "E3" && parametersMatch && (e.ECHAccepted == nil || *e.ECHAccepted) {
+		// Only the ordered recovery and run-tagged HTTP request prove E3.
+		run.ExpectedMatch = nil
+	}
+	return parametersMatch
 }
 
 func classifyRun(run *runRecord, events []resultEvidence, all map[string]runRecord) {
@@ -596,6 +680,7 @@ func classifyRun(run *runRecord, events []resultEvidence, all map[string]runReco
 	}
 	var exactHTTP, candidates []resultEvidence
 	ambiguous := false
+	legacy := c.ID == "V1" || c.ID == "V2"
 	for _, e := range events {
 		if e.ClientIP != run.ClientIP || !evidenceTimeWithin(e, start, end) || !evidenceMatchesFixture(e, c) {
 			continue
@@ -607,6 +692,9 @@ func classifyRun(run *runRecord, events []resultEvidence, all map[string]runReco
 				ambiguous = true
 			}
 		} else {
+			if legacy && e.OuterServerName != "" && !strings.EqualFold(e.OuterServerName, c.Host) {
+				continue
+			}
 			candidates = append(candidates, e)
 		}
 	}
@@ -636,6 +724,9 @@ func classifyRun(run *runRecord, events []resultEvidence, all map[string]runReco
 		run.Evidence = append(run.Evidence, exactHTTP...)
 		chosen := exactHTTP[len(exactHTTP)-1]
 		for _, e := range exactHTTP {
+			if e.RemoteAddress != chosen.RemoteAddress {
+				ambiguous = true
+			}
 			if !sameNegotiation(chosen, e) {
 				run.Reason = "Conflicting server HTTP observations share this run ID."
 				return
@@ -691,14 +782,11 @@ func classifyRun(run *runRecord, events []resultEvidence, all map[string]runReco
 				run.Outcome = "ech_accepted_retry_unverified"
 				run.RetryEvidence = "Final ECH accepted; initial rejection/retry was not uniquely correlated."
 				if !ambiguous {
-					chosenTime, _ := time.Parse(time.RFC3339Nano, chosen.Timestamp)
-					for _, e := range candidates {
-						at, _ := time.Parse(time.RFC3339Nano, e.Timestamp)
-						if e.ServerName == "public.tlslab.test" && e.ECHAccepted != nil && !*e.ECHAccepted && e.Success != nil && *e.Success && at.Before(chosenTime) {
-							run.Evidence = append(run.Evidence, e)
-							run.Outcome = "ech_recovered"
-							run.RetryEvidence = "Outer public-name connection with ECH=false preceded the run-tagged inner request with ECH=true. Consistent with authenticated retry; extension/configuration ID and exact retry count are not directly decoded."
-						}
+					if pair := recoveryHandshakes(c, chosen, candidates); pair != nil {
+						run.Evidence = append(run.Evidence, pair...)
+						run.Outcome = "ech_recovered"
+						run.ExpectedMatch = boolPointer(true)
+						run.RetryEvidence = "Stale configuration 16 was rejected before a distinct connection offered current configuration 17, accepted ECH and carried the run-tagged HTTP request. The exact retry count and encrypted retry message are unverified."
 					}
 				}
 			}
@@ -720,6 +808,7 @@ func classifyRun(run *runRecord, events []resultEvidence, all map[string]runReco
 	}
 	var positive *resultEvidence
 	rejection, certificateFailure := "", ""
+	unverifiedVersion := false
 	for i := range candidates {
 		e := &candidates[i]
 		if e.Success != nil && *e.Success {
@@ -730,6 +819,10 @@ func classifyRun(run *runRecord, events []resultEvidence, all map[string]runReco
 			positive = e
 		} else if e.Error != "" {
 			kind := classifiedHandshakeError(e.Error)
+			if kind == "rejected_protocol" && legacy && (!strings.EqualFold(e.OuterServerName, c.Host) || !excludesLegacyVersion(*e, c.ID)) {
+				unverifiedVersion = true
+				continue
+			}
 			if kind == "certificate_error" {
 				certificateFailure = e.Error
 			} else if kind != "" {
@@ -746,6 +839,10 @@ func classifyRun(run *runRecord, events []resultEvidence, all map[string]runReco
 	if certificateFailure != "" {
 		run.Outcome = "infrastructure_error"
 		run.Reason = "Certificate-related handshake error: " + certificateFailure
+		return
+	}
+	if unverifiedVersion {
+		run.Reason = "The legacy-version failure lacks consistent ClientHello evidence identifying the target and excluding its TLS version."
 		return
 	}
 	if rejection != "" {
