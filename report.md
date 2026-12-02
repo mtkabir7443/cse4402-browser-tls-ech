@@ -2,7 +2,7 @@
 
 **Mohammed Kabir | mtk21002 | CSE 4402, SEC001 | Solo project**
 
-Final report for December 18, 2026. Measurements taken November 15, 2026. [Explore the recorded results](https://mtkabir7443.github.io/cse4402-browser-tls-ech/).
+Final report for December 18, 2026. Main study measured November 15. Supplemental packet captures collected December 1. [Explore the recorded results](https://mtkabir7443.github.io/cse4402-browser-tls-ech/).
 
 ## 1. Research question and findings
 
@@ -90,7 +90,9 @@ The browser could load the site in all three ECH conditions, yet the site observ
 
 The seven builds agreed on every classified endpoint outcome across all 84 browser/case combinations. The E2 wire evidence shows why that agreement can coexist with different ClientHello behavior. It establishes configured capability on one machine. Fresh profiles, explicitly enabled ECH, local DNS and a trusted local certificate authority limit what these results say about default installations and public networks. The server saw the loopback address 127.0.0.1 for all 252 runs. Three repetitions establish local consistency. They cannot estimate a population failure rate. ECH still exposes the destination IP. [3]
 
-**Evidence check.** The November 15 audit matched all 252 records to the retained evidence. On November 21 I checked the saved runs again. The installed Edge executable had updated from 157.0.4341.60 to 158.0.4370.33, so the check of its current path flagged all 36 Edge runs. The retained 157.0.4341.60 executable still matched the study's SHA-256. The recorded sessions and measured outcomes remained verifiable. A new experiment with Edge 158 would measure a different build.
+**Evidence check.** The November 15 audit matched all 252 records to the retained evidence. On November 21 the installed Edge had updated to 158.0.4370.33, flagging 36 runs in the executable-path check. The archived Edge 157.0.4341.60 executable still matched the study's SHA-256.
+
+**Packet captures.** On December 1 I repeated four cases with Firefox 160. V3 shows the server selecting TLS 1.2. E2 and E1 both show an ECH extension, but only E1 hid the requested name and had server-confirmed ECH acceptance. In E3, frame 4 offers stale configuration 16 and frame 13 offers current configuration 17 on a new connection. The server accepted ECH on the second connection, which carried the successful HTTP request. [Four captures and frame notes](https://github.com/mtkabir7443/cse4402-browser-tls-ech/tree/f9c67a7d65711411ad09b5f28e5711fcc298e51f/examples/handshakes).
 
 **Code and data.** The [public dashboard](https://mtkabir7443.github.io/cse4402-browser-tls-ech/) lets readers filter the 252 recorded runs and inspect or download individual results. The [study code and data](https://github.com/mtkabir7443/cse4402-browser-tls-ech/tree/5e1e7350317645291c707c28d9433307d585eaa7) include an offline comparison. The [reproduction guide](https://github.com/mtkabir7443/cse4402-browser-tls-ech/blob/5e1e7350317645291c707c28d9433307d585eaa7/REPRODUCE.md) explains how to collect a new batch with the local DNS and TLS endpoints.
 
