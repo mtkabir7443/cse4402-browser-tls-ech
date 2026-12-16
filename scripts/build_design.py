@@ -100,23 +100,36 @@ class Architecture(Flowable):
         arrow(114,76,154,86,dns,dashed=is_design);arrow(154,70,114,62,dns,dashed=is_design)
         arrow(114,43,154,30,tls);arrow(328,31,369,44,MUTED)
         c.setFillColor(MUTED);c.setFont("Helvetica",7.5)
-        c.drawCentredString(W/2,-1,"The browser contacts the TLS endpoint; DNS discovery is a separate exchange.")
+        caption = ("The browser contacts the TLS endpoint. DNS discovery is a separate exchange."
+                   if is_report else "The browser contacts the TLS endpoint; DNS discovery is a separate exchange.")
+        c.drawCentredString(W/2,-1,caption)
 
 def table(lines):
     rows=[[v.strip() for v in line.strip().strip('|').split('|')] for line in lines]
     rows=[r for r in rows if not all(re.fullmatch(r"[: -]+",x) for x in r)]
     n=len(rows[0])
-    matrix = is_report and rows[0][:3] == ["Case", "Ch", "FF"]
-    if n>3: widths=[43]+[(W-43)/(n-1)]*(n-1)
+    matrix = is_report and rows[0][:3] == ["Case", "Expected", "Ch"]
+    baseline = is_report and rows[0][0] == "E2 browser group"
+    if not all(len(row) == n for row in rows):
+        raise ValueError(f"Inconsistent column count: {rows[0]}")
+    if matrix: widths=[38,62]+[(W-100)/(n-2)]*(n-2)
+    elif baseline: widths=[157,96,151,106]
+    elif n>3: widths=[43]+[(W-43)/(n-1)]*(n-1)
     elif n==3 and rows[0][0] in ("ID", "Case"): widths=[43,210,W-253]
     elif n==3: widths=[148,197,W-345]
     elif rows[0][0]=="Table code": widths=[70,W-70]
     elif rows[0][0]=="Planned build": widths=[134,W-134]
     else: widths=[158,W-158]
     def style_for(i, j, value):
+        if baseline:
+            if not i or i == len(rows)-1:
+                return styles["result_head" if j else "thead"]
+            return styles["count" if j else "cell"]
         if i == 0:
             return styles["result_head" if matrix and j else "thead"]
         if matrix and j:
+            if j == 1:
+                return styles["result_head"]
             # E and REC are the two measured outcomes with accepted ECH.
             return styles["accepted" if value.split()[0] in {"E", "REC"} else "count"]
         return styles["cell"]
@@ -130,12 +143,16 @@ def table(lines):
         ('LINEBELOW',(0,0),(-1,-1),0.35,RULE),
     ]
     if matrix:
+        rules.extend([('BACKGROUND',(1,1),(1,-1),PAPER_TINT),
+                      ('LINEAFTER',(1,0),(1,-1),0.5,RULE)])
         for i,row in enumerate(rows[1:],1):
             if row[0] in {"C1","E1"}:
                 rules.append(('LINEABOVE',(0,i),(-1,i),0.85,MUTED))
-            for j,value in enumerate(row[1:],1):
+            for j,value in enumerate(row[2:],2):
                 if value.split()[0] in {"E","REC"}:
                     rules.append(('BACKGROUND',(j,i),(j,i),ECH_TINT))
+    if baseline:
+        rules.append(('LINEABOVE',(0,-1),(-1,-1),0.85,MUTED))
     t.setStyle(TableStyle(rules))
     return t
 

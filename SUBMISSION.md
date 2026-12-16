@@ -15,7 +15,7 @@ The November assessment asks for the design document. The ZIP bundles the comple
 
 The public repository's default branch is `codex/prepare-submission`. The [package manifest](MANIFEST.sha256) lists the SHA-256 hashes for its source, documentation, PDFs, study results and supplemental evidence.
 
-For the December milestone, use the final report and the GitHub code link above. The report links to the exact revision of the code and data used in the analysis.
+For the December milestone, use the final report and the GitHub code link above. The report links separately to the archived study and the [guide for a new run](REPRODUCE.md).
 
 ## What the grader can review immediately
 

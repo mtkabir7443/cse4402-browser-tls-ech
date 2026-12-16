@@ -8,9 +8,9 @@ A browser-driven website that measures controlled TLS versions, cipher suites, a
 
 ## Start here
 
-1. Explore all 252 recorded runs in the [live dashboard](https://mtkabir7443.github.io/cse4402-browser-tls-ech/). To filter and export the same observations offline, open the [packaged comparison](results/comparison.html) in a browser.
-2. Read the [November 22 design](documents/CSE4402_TLS_ECH_Design_Nov22.pdf) and [report source](report.md).
-3. Check the packaged data with `node scripts/verify-public-results.cjs results`.
+1. Read the [four-page report](documents/CSE4402_TLS_ECH_Report.pdf). Page 3 compares the expected and observed outcomes for every browser build.
+2. Open the [21-run ECH comparison](https://mtkabir7443.github.io/cse4402-browser-tls-ech/#ech-baseline). Compare the extension and acceptance columns, then inspect the [four packet captures](examples/handshakes/README.md). The [full dashboard](https://mtkabir7443.github.io/cse4402-browser-tls-ech/) displays the 252 recorded runs. For offline use, open `results/comparison.html` in a browser.
+3. Run `node scripts/verify-public-results.cjs results` from the repository root to check the dataset. This step needs only Node.js. It does not install certificates or launch browsers.
 4. Follow [REPRODUCE.md](REPRODUCE.md) to build, validate and run a new local experiment. See [DEMO.md](DEMO.md) for the shortest demonstration.
 
 The website is in `web/`; Go provides TLS/ECH/DoH and persistent result logging; Node provides exact TLS 1.3 suite fixtures and browser automation. No npm dependencies are needed for measurements. Browser binaries, generated keys and profiles are acquired or generated locally and are not shipped.
@@ -35,7 +35,7 @@ Each row pairs a successful HTTP probe with the server handshake on the same con
 
 Four supplemental packet captures show later repetitions of TLS 1.2 (V3), the TLS 1.3 baseline without an advertised ECH configuration (E2), valid ECH (E1), and stale ECH (E3). The capture notes pair the visible handshake fields with the endpoint’s observations. [Read the captures and their interpretation](examples/handshakes/README.md).
 
-In a fresh E3 run, the live dashboard reports recovery when the server sees a rejected offer of stale ID 16 followed by acceptance of current ID 17 on the connection that served the browser's tagged request. If the final connection used ECH but the preceding offer cannot be verified, the dashboard reports that uncertainty. The [final report](documents/CSE4402_TLS_ECH_Report.pdf) links to the original revision used for the measurements.
+In a fresh E3 run, the live dashboard reports recovery when the server sees a rejected offer of stale ID 16 followed by acceptance of current ID 17 on the connection that served the browser's tagged request. If the final connection used ECH but the preceding offer cannot be verified, the dashboard reports that uncertainty. The report identifies the archived study revision separately from the current setup instructions.
 
 ## Results and evidence boundary
 
@@ -45,4 +45,4 @@ The live program creates private append-only logs in `evidence/`; the packaged h
 
 [Requirements coverage](requirements-coverage.md) maps every professor requirement to code, evidence or documentation. [SUBMISSION.md](SUBMISSION.md) lists the two deadlines and remaining delivery actions. GitHub Pages serves the recorded results. The TLS and DNS measurement services run locally.
 
-The [four-page final report](documents/CSE4402_TLS_ECH_Report.pdf) and its [Markdown source](report.md) accompany the five-page design.
+The [report source](report.md) and [five-page design](documents/CSE4402_TLS_ECH_Design_Nov22.pdf) document the experiment and its original plan.

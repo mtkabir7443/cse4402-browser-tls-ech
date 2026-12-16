@@ -1,2 +1,5 @@
 * -text
 # Preserve reviewed source, dataset and PDF bytes for SHA-256 manifests.
+# ReportLab PDFs may resemble text. Their cross-reference offsets require exact bytes.
+*.pdf binary
+*.pcap binary
