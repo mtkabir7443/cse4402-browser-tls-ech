@@ -32,7 +32,7 @@ Expand-Archive '.tools/go1.27.4.windows-amd64.zip' -DestinationPath '.tools'
 | `chrome-116` | Chrome for Testing 116.0.5845.96 |
 | `firefox-115` | Firefox 115.0.3 ESR |
 
-Current Chrome uses [this official CfT manifest](https://googlechromelabs.github.io/chrome-for-testing/157.0.8103.78.json) and `.tools/chrome-157.0.8103.78/chrome-win64/chrome.exe`. Historical Chrome uses its separate `.tools/chrome-116.0.5845.96` directory. The measured Chrome distribution is explicitly CfT; it is not the user's personal Chrome installation. Edge can auto-update, so the runner checks the pinned executable/version before running. Several products share Chromium; this is seven builds, not seven independent engines.
+Current Chrome uses [this official CfT manifest](https://googlechromelabs.github.io/chrome-for-testing/157.0.8103.78.json) and `.tools/chrome-157.0.8103.78/chrome-win64/chrome.exe`. Historical Chrome uses its separate `.tools/chrome-116.0.5845.96` directory. The study used dedicated Chrome for Testing builds. Edge may update automatically. Before each run the runner checks the executable’s SHA-256 against the batch manifest. Five builds share Chromium.
 
 On this Windows machine, sandboxed Chromium processes needed read/execute access to the extracted public browser files. The following narrow ACL grants were applied; apply them to these four binary directories when reproducing that setup. Do not grant access to `.runtime`, private keys, profiles, or evidence.
 
@@ -103,7 +103,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Matrix interrupted: inspect evidence before re
 & './scripts/Run-EdgeMatrix.ps1' -Batch $batch -Repeats 3 -UseAdministratorLease
 ```
 
-The runner can append/resume the same batch, skipping completed case/repetition cells when the pinned manifest is unchanged. A browser/version mismatch or runner failure stops execution; an evidence-supported browser rejection of a legacy TLS endpoint is a legitimate result, not a runner failure. Do not edit the manifest midway through a batch.
+The runner can resume a batch with an unchanged manifest and skips completed repetitions. It stops on an executable hash mismatch or a runner failure. It also rejects a mismatched Firefox runtime version when Firefox reports one. For Chromium builds, the runner records the runtime metadata. The private study audit checks the reported versions against the manifest after collection. A server-confirmed rejection of a legacy TLS version counts as a completed measurement.
 
 The Edge wrapper requires **no existing `msedge` process**; close Edge yourself before invoking it. It temporarily sets only the original user's Edge policy values `DnsOverHttpsMode` and `DnsOverHttpsTemplates`, refuses conflicting HKLM policy, and restores their prior values/types. It does not close personal Edge processes. `-Cases 'V1,E1'` supports a subset.
 

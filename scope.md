@@ -6,6 +6,6 @@ The approved expansion includes several additional browsers, specifically older 
 
 The implemented experiment uses seven builds, twelve controlled configurations, and three fresh-state repetitions: 252 actual measurements. These counts were the project's chosen operational scope, not separately prescribed instructor counts. TLS version, suite and ECH configurations are specified in the design and report. HTTP/3, broad certificate/revocation tests and a separate DNSSEC suite are outside this approved scope.
 
-The [five-page design](documents/CSE4402_TLS_ECH_Design_Nov22.pdf) specifies the goals, software components and experimental methods for the November 22 milestone. The [four-page final report](documents/CSE4402_TLS_ECH_Report.pdf) and [GitHub code link](https://github.com/mtkabir7443/cse4402-browser-tls-ech) are the December 18 deliverables.
+The [five-page design](documents/CSE4402_TLS_ECH_Design_Nov22.pdf) specifies the goals, software components and experimental methods for the November 22 milestone. The final ZIP, due December 18, 2026 at 11:59 p.m. EST, includes the source code, [GitHub link](https://github.com/mtkabir7443/cse4402-browser-tls-ech) and [four-page report](documents/CSE4402_TLS_ECH_Report.pdf).
 
 The published dataset contains 252 runs across 84 browser/configuration pairs. The [portable verification instructions](results/README.md) describe the checks available from this package. The full raw-evidence audit and research correspondence are held privately.

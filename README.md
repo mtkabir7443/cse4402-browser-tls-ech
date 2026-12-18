@@ -37,12 +37,14 @@ Four supplemental packet captures show later repetitions of TLS 1.2 (V3), the TL
 
 In a fresh E3 run, the live dashboard reports recovery when the server sees a rejected offer of stale ID 16 followed by acceptance of current ID 17 on the connection that served the browser's tagged request. If the final connection used ECH but the preceding offer cannot be verified, the dashboard reports that uncertainty. The report identifies the archived study revision separately from the current setup instructions.
 
-## Results and evidence boundary
+## Reading the evidence
+
+In [evidence-summary.json](results/evidence-summary.json), `name_role` describes the hostname recorded by the server. The label `inner_requested` means it matched the requested hostname. All 210 HTTP results have that label, including 168 with `ech_accepted=false`. The other 42 have `ech_accepted=true` and cover the valid-key and recovery cases. Use the acceptance flag to decide whether the server actually used ECH. A missing hostname is labeled `not_recorded`, and the public cover name is labeled `outer_public`.
 
 The historical dataset contains 252 observations, exact build identities, negotiated parameters, ECH summaries and loopback client IPs. The four supplemental captures live separately under `examples/handshakes/` and contain only traffic for their respective lab cases. The original browser profiles, diagnostic logs, machine paths, private keys and correspondence remain in the private workspace. The [results documentation](results/README.md) explains which fields the historical export contains and what the portable checks verify.
 
 The live program creates private append-only logs in `evidence/`; the packaged historical study is in `results/`. A fresh experiment uses a new batch and generated `browsers.json`. Do not replace the fixed historical results with a different cohort under the same study label.
 
-[Requirements coverage](requirements-coverage.md) maps every professor requirement to code, evidence or documentation. [SUBMISSION.md](SUBMISSION.md) lists the two deadlines and remaining delivery actions. GitHub Pages serves the recorded results. The TLS and DNS measurement services run locally.
+[Requirements coverage](requirements-coverage.md) maps every professor requirement to code, evidence or documentation. The [submission guide](SUBMISSION.md) connects three findings in the report to the original measurements and captures. GitHub Pages serves the recorded results. The TLS and DNS measurement services run locally.
 
 The [report source](report.md) and [five-page design](documents/CSE4402_TLS_ECH_Design_Nov22.pdf) document the experiment and its original plan.

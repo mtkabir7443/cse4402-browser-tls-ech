@@ -14,7 +14,7 @@ Requirements source: [approved scope](scope.md), course handout and supplied pro
 | Documentation and reproducibility | Setup/cleanup, pinned archive acquisition, fresh profiles, trust/policy handling, tests, result verification, limitations | Included; exact installed Edge build may change on a new host |
 | Representative TLS and ECH packet captures | [Four Firefox traces and frame guide](examples/handshakes/README.md) document TLS 1.2, the TLS 1.3 baseline, valid ECH and stale-key recovery. | Four supplemental runs on December 1, independent of the November measurements |
 | Project specifications and design, November 22 | [Five-page design](documents/CSE4402_TLS_ECH_Design_Nov22.pdf) and [source](design.md) cover goals, languages, libraries, modules, functions, class methods, and the experimental protocol | Revised November 21. |
-| December 18 final report and GitHub code link | Report included; [public GitHub repository](https://github.com/mtkabir7443/cse4402-browser-tls-ech) | Included in the public repository |
+| Final ZIP due December 18, 2026 at 11:59 p.m. EST | [Source code on GitHub](https://github.com/mtkabir7443/cse4402-browser-tls-ech), [report](documents/CSE4402_TLS_ECH_Report.pdf) and [submission guide](SUBMISSION.md) | Code, repository URL and report included together |
 
 All three repetitions agree in every cell. Totals: 42 protocol rejections, 147 modern version/suite connections, 21 valid-ECH acceptances, 21 non-ECH baselines, 21 stale-key recoveries. See the report for configured-settings, loopback, shared-engine and limited-sample caveats.
 
